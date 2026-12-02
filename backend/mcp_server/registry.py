@@ -120,6 +120,7 @@ async def call_tool(
         raise KeyError(f"unknown tool: {name}")
     from app.core.app_clock import use_timezone
     from app.core.row_security import bind_workspace
+    from app.core.shared_scope import bound_to_workspace
     from mcp_server.auth import ToolAccessDenied, authorize_call
 
     # Membership and role are re-read on every call: the token alone does
@@ -133,5 +134,6 @@ async def call_tool(
             raise ToolAccessDenied("This account is being closed, so changes can't be applied.")
         raise ToolAccessDenied("Your role in this workspace is read-only, so changes can't be applied.")
     await bind_workspace(session, workspace_id, None if ctx.external else ctx.user_id)
-    async with use_timezone(session, workspace_id):
-        return await spec.handler(session=session, ctx=ctx, **(arguments or {}))
+    with bound_to_workspace(workspace_id if ctx.scheduled else None):
+        async with use_timezone(session, workspace_id):
+            return await spec.handler(session=session, ctx=ctx, **(arguments or {}))

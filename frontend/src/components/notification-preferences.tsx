@@ -10,7 +10,7 @@ import { notifications as notificationsApi } from '@/lib/api'
 import { isKnownKind, NOTIFICATION_ICONS } from '@/lib/notification-text'
 import type { AppNotificationKind, NotificationPreference } from '@/types'
 
-/** The only channel there is so far; another one would be a switch beside it. */
+/** The in-app channel is always present. */
 const IN_APP = 'in_app'
 
 /** What this person wants to hear of in this workspace, one switch per kind. */
@@ -82,10 +82,14 @@ export function NotificationPreferences() {
               </span>
               <div className="min-w-0 flex-1">
                 <p id={labelId} className="text-sm font-medium">
-                  {t(`notifications.kind.${kind}.label`)}
+                  {kind === 'automation_report' ? t('automations.reportReady') : t(`notifications.kind.${kind}.label`)}
                 </p>
-                <p className="text-xs text-muted-foreground">{t(`notifications.kind.${kind}.hint`)}</p>
+                <p className="text-xs text-muted-foreground">{kind === 'automation_report' ? t('automations.history') : t(`notifications.kind.${kind}.hint`)}</p>
               </div>
+              {kind !== 'automation_report' && Object.hasOwn(channels, 'email') && <div className="flex flex-col items-center gap-1">
+                <span className="text-xs text-muted-foreground">E-mail</span>
+                <Switch checked={channels.email} aria-label={`E-mail: ${t(`notifications.kind.${kind}.label`)}`} onCheckedChange={(next) => save.mutate({ kind, channel: 'email', enabled: next, workspaceId: current?.id })} />
+              </div>}
               <Switch
                 checked={channels[IN_APP]}
                 aria-labelledby={labelId}

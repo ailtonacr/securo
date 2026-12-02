@@ -94,6 +94,7 @@ class Email:
     to: str
     subject: str
     text: str
+    html: str | None = None
 
 
 DEFAULT_TEMPLATES: dict[str, dict[str, str]] = {
@@ -561,6 +562,8 @@ async def _send_via_api(settings: Settings, message: Email) -> None:
         "subject": message.subject,
         "text": message.text,
     }
+    if message.html is not None:
+        payload["html"] = message.html
     headers = {
         "Authorization": f"Bearer {settings.resend_api_key.get_secret_value()}",
         "Content-Type": "application/json",
@@ -576,6 +579,8 @@ def _send_now(settings: Settings, message: Email) -> None:
     email["To"] = message.to
     email["Subject"] = message.subject
     email.set_content(message.text)
+    if message.html is not None:
+        email.add_alternative(message.html, subtype="html")
 
     # An explicit context: smtplib's own default skips certificate checks for
     # STARTTLS, which would let anything on the path take the relay's place.

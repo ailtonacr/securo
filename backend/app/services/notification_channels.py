@@ -82,12 +82,18 @@ def external() -> list[str]:
 
 
 def _register_configured() -> None:
-    """Register each channel whose setting is on. None is shipped yet.
+    """Register each channel whose setting is on.
 
     Run when this module is imported, so the API, the worker, the MCP server
     and the CLI all know the same ones: a notification raised where a channel
     isn't registered would never be queued for it. A channel's own imports go
     under its `if`, so one that is off costs nothing (ADR 0004)."""
+
+    from app.core.config import get_settings
+    from app.core.feature_flags import feature_flag
+    if feature_flag("FINANCIAL_EMAIL_NOTIFICATIONS_ENABLED") and get_settings().email_enabled:
+        from app.services.email_notification_channel import EmailNotificationChannel
+        register(EmailNotificationChannel())
 
 
 _register_configured()
@@ -200,12 +206,14 @@ async def deliver(session: AsyncSession, *, limit: int = 100) -> int:
 
 
 async def _claim(session: AsyncSession) -> Optional[NotificationDelivery]:
+    from app.services.workspace_status_service import in_active_workspace
     while True:
         now = _now()
         delivery = await session.scalar(
             select(NotificationDelivery)
             .where(
                 NotificationDelivery.status == "pending",
+                in_active_workspace(NotificationDelivery.workspace_id),
                 NotificationDelivery.next_attempt_at <= now,
                 NotificationDelivery.channel.in_(external()),
             )
@@ -270,7 +278,10 @@ async def _message(
     """The message, unless there is nothing left to say: read or over by now,
     asked again since, turned off, or no longer someone's to hear."""
     from app.services import workspace_service
+    from app.services.workspace_status_service import is_suspended
 
+    if await is_suspended(session, delivery.workspace_id):
+        return None
     row = await session.get(Notification, delivery.notification_id, populate_existing=True)
     if row is None or row.read_at is not None or row.resolved_at is not None:
         return None

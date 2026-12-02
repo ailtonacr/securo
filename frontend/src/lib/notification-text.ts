@@ -4,6 +4,7 @@ import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
 export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
+  automation_report: ReceiptText,
   connection_error: Unplug,
   recurring_failed: CalendarX2,
   budget_threshold: PiggyBank,
@@ -44,6 +45,8 @@ export function describeNotification(
   { t, date, money }: NotificationTextContext,
 ): { title: string; detail: string } {
   switch (item.kind) {
+    case 'automation_report':
+      return { title: t('automations.reportReady'), detail: item.data.name }
     case 'connection_error':
       return {
         title: t('notifications.connection.title', { name: item.data.name }),
@@ -140,6 +143,8 @@ export function describeNotification(
 /** Where it gets fixed. */
 export function notificationTarget(item: AppNotification): string {
   switch (item.kind) {
+    case 'automation_report':
+      return `/agents/${item.data.agent_id}`
     case 'connection_error':
       return item.data.plugin_id ? `/plugins/${item.data.plugin_id}` : '/accounts'
     case 'recurring_failed':

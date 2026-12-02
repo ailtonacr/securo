@@ -322,10 +322,18 @@ class MCPRegistry:
     # Servers the last discover() could not reach. A partial tool list must
     # not be recorded as an agent's whole tool list.
     unreachable: tuple[str, ...] = ()
+    _restricted: bool = False
+    _scheduled: bool = False
+    _allow_proposals: bool = True
 
-    def __init__(self):
+    def __init__(self, *, builtin_only: bool = False, allow_proposals: bool = True):
+        self._restricted = builtin_only or not allow_proposals
+        self._scheduled = builtin_only
+        self._allow_proposals = allow_proposals
         self._servers: dict[str, MCPClient] = {}
         for spec in _parse_servers():
+            if builtin_only and spec.name != BUILTIN_SERVER_NAME:
+                continue
             self._servers[spec.name] = MCPClient(name=spec.name, url=spec.url)
 
     def server_names(self) -> list[str]:
@@ -357,6 +365,8 @@ class MCPRegistry:
             conversation_id=conversation_id,
             agent_id=agent_id,
         )
+        if self._scheduled:
+            claims["scheduled"] = True
         out: list[ToolHandle] = []
         unreachable: list[str] = []
         for server_name, client in self._servers.items():
@@ -376,14 +386,14 @@ class MCPRegistry:
                     exc,
                 )
                 continue
-            out.extend(tools)
+            out.extend(t for t in tools if self._allow_proposals or not t.is_proposal)
         self.unreachable = tuple(unreachable)
         return out
 
     def complete_pairs(self, handles: list[ToolHandle]) -> Optional[list[tuple[str, str]]]:
         """(server, tool_name) pairs of `handles` when the discovery that
         produced them reached every server, else None."""
-        if self.unreachable or not handles:
+        if self._restricted or self.unreachable or not handles:
             return None
         return list(dict.fromkeys((h.server, h.name) for h in handles))
 
@@ -425,6 +435,8 @@ class MCPRegistry:
             conversation_id=conversation_id,
             agent_id=agent_id,
         )
+        if self._scheduled:
+            claims["scheduled"] = True
 
         # Happy path: namespaced name (server__tool).
         if "__" in wire_name:

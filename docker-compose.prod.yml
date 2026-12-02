@@ -107,6 +107,8 @@ x-backend-env: &backend-env
   # zero cost. Run `docker compose -f docker-compose.prod.yml --profile
   # agents up` after enabling.
   AGENTS_ENABLED: ${AGENTS_ENABLED:-false}
+  AGENTS_AUTOMATIONS_ENABLED: ${AGENTS_AUTOMATIONS_ENABLED:-false}
+  FINANCIAL_EMAIL_NOTIFICATIONS_ENABLED: ${FINANCIAL_EMAIL_NOTIFICATIONS_ENABLED:-false}
   AGENTS_BUILTIN_MCP_URL: ${AGENTS_BUILTIN_MCP_URL:-http://mcp-server:8765/mcp}
   AGENTS_EXTRA_MCP_SERVERS: ${AGENTS_EXTRA_MCP_SERVERS:-}
   # Per-IP ceiling on assistant chat messages, in requests per minute. Every

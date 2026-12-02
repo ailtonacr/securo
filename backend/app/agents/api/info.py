@@ -11,7 +11,9 @@ async def get_agents_info():
     """Capability discovery for the frontend. Always available when the
     agents router is mounted (i.e. the feature is enabled instance-wide)."""
     s = get_agent_settings()
+    from app.agents.services.automation_service import enabled as automations_enabled
     return {
+        "automations_enabled": automations_enabled(),
         "enabled": True,
         "providers": list_providers(),
         "embedding_dim": s.embedding_dim,

@@ -43,6 +43,7 @@ class CallContext:
     suspended: bool = False
     # The user's account is being closed (ADR 0059), set by `authorize_call` too.
     closing: bool = False
+    scheduled: bool = False
 
     @property
     def can_write(self) -> bool:
@@ -111,6 +112,8 @@ async def authorize_call(session, ctx: CallContext) -> uuid.UUID:
     # The same answers as `WorkspaceContext.require_write` (ADR 0052, ADR 0059, ADR 0060).
     ctx.suspended = write_hold(workspace, user) is not None
     ctx.closing = account_write_refusal(user) is not None
+    if ctx.scheduled and (not ctx.can_write or ctx.external):
+        raise ToolAccessDenied("Scheduled agent no longer has workspace write access.")
     return workspace_id
 
 
@@ -177,4 +180,5 @@ def verify_request(request: Request) -> CallContext:
         conversation_id=uuid.UUID(conv_raw) if conv_raw else None,
         agent_id=uuid.UUID(agent_raw) if agent_raw else None,
         external=bool(payload.get("ext")),
+        scheduled=bool(payload.get("scheduled")),
     )

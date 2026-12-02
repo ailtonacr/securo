@@ -32,6 +32,7 @@ def mint_token(
     agent_id: Optional[uuid.UUID] = None,
     ttl_seconds: Optional[int] = None,
     external: bool = False,
+    scheduled: bool = False,
     audience: str = JWT_AUDIENCE,
 ) -> str:
     """Mint an MCP JWT scoped to a (user, workspace) pair.
@@ -62,4 +63,6 @@ def mint_token(
         payload["agent_id"] = str(agent_id)
     if external:
         payload["ext"] = True
+    if scheduled:
+        payload["scheduled"] = True
     return jwt.encode(payload, resolve_mcp_jwt_secret(), algorithm=JWT_ALGO)

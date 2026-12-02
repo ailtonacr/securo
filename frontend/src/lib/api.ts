@@ -2807,11 +2807,32 @@ export interface KnowledgeDoc {
   updated_at: string
 }
 
+export interface AgentAutomationInput {
+  name: string; prompt: string; frequency: 'daily' | 'weekly' | 'monthly' | 'after_sync'; weekday: number;
+  hour: number; minute: number; timezone: string; mode: 'read' | 'proposal'; email: boolean; detailed_email: boolean; enabled: boolean
+}
+export interface AgentAutomation extends AgentAutomationInput { id: string; next_run_at: string | null }
+export interface AgentAutomationRun {
+  id: string; status: string; created_at: string; finished_at: string | null; result: string | null;
+  error: string | null; email_status: string; conversation_id: string | null;
+  snapshot: { currency: string; income: number; expenses: number; net: number; period: string } | null
+}
+
+export const agentAutomations = {
+  list: async (agent: string): Promise<{ email_available: boolean; items: AgentAutomation[] }> => (await api.get(`/agents/${agent}/automations`)).data,
+  create: async (agent: string, body: AgentAutomationInput) => (await api.post(`/agents/${agent}/automations`, body)).data,
+  update: async (agent: string, id: string, body: AgentAutomationInput) => (await api.put(`/agents/${agent}/automations/${id}`, body)).data,
+  remove: async (agent: string, id: string) => (await api.delete(`/agents/${agent}/automations/${id}`)).data,
+  run: async (agent: string, id: string) => (await api.post(`/agents/${agent}/automations/${id}/run`)).data,
+  history: async (agent: string, id: string): Promise<AgentAutomationRun[]> => (await api.get(`/agents/${agent}/automations/${id}/runs`)).data,
+}
+
 export const agents = {
   info: async () => {
     const { data } = await api.get('/agents/info')
     return data as {
       enabled: boolean
+      automations_enabled?: boolean
       providers: string[]
       embedding_dim: number
       default_top_n: number

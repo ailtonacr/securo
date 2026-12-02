@@ -58,7 +58,7 @@ QUOTA_EXCESS: NotificationKind = "quota_excess"
 ACCOUNT_CLOSING: NotificationKind = "account_closing"
 
 #: Kinds that only inform: told once, where it happens, and done once read.
-_EVENTS: tuple[NotificationKind, ...] = (GROUP_EXPENSE, GROUP_SETTLEMENT)
+_EVENTS: tuple[NotificationKind, ...] = (GROUP_EXPENSE, GROUP_SETTLEMENT, "automation_report")
 
 
 @dataclass(frozen=True)
@@ -84,6 +84,7 @@ _KINDS: dict[NotificationKind, _Kind] = {
     QUOTA_EXCESS: _Kind(managed=True),
     # The person can no longer write anywhere, so it is not for writers only.
     ACCOUNT_CLOSING: _Kind(writers=False, managed=True),
+    "automation_report": _Kind(),
 }
 
 #: Failures only the person can end; the others may pass on their own, so they
@@ -217,6 +218,7 @@ def kinds_for(workspace: Workspace, *, can_write: bool) -> list[NotificationKind
         if (spec.module is None or spec.module.value in modules)
         and (can_write or not spec.writers)
         and (managed or not spec.managed)
+        and (kind != "automation_report" or (feature_flag("AGENTS_ENABLED") and feature_flag("AGENTS_AUTOMATIONS_ENABLED") and not managed))
     ]
 
 

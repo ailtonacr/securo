@@ -22,7 +22,7 @@ import os
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Any, AsyncIterator, Literal, Optional, cast
+from typing import Any, AsyncIterator, Awaitable, Callable, Literal, Optional, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -382,7 +382,10 @@ class AgentExecutor:
         channel: str = "web",
         page_context: Optional[dict[str, Any]] = None,
         instance_llm: bool = False,
+        execution_guard: Callable[[], Awaitable[None]] | None = None,
     ) -> AsyncIterator[ExecutorEvent]:
+        if execution_guard is not None:
+            await execution_guard()
         # 1. Persist the user message first so it survives crashes. It counts
         #    toward the monthly assistant limit only once the instance's own
         #    model has answered it (ADR 0053), so it is stored uncounted here.
@@ -541,6 +544,8 @@ class AgentExecutor:
         # 4. Tool-calling loop. Cap iterations to prevent runaway agents.
         MAX_ITERS = 6
         for iteration in range(MAX_ITERS):
+            if execution_guard is not None:
+                await execution_guard()
             text_buf: list[str] = []
             open_calls: dict[str, dict] = {}
             finish_reason = "stop"
@@ -582,6 +587,8 @@ class AgentExecutor:
                 yield ExecutorEvent(type="done", finish_reason="error")
                 return
 
+            if execution_guard is not None:
+                await execution_guard()
             if instance_llm and iteration == 0 and (
                 text_buf or open_calls or usage_input or usage_output
             ):
@@ -660,6 +667,8 @@ class AgentExecutor:
             for ev in [ExecutorEvent(type="tool_call", tool_name=c.name, tool_args=c.arguments) for c in assembled_calls]:
                 yield ev
 
+            if execution_guard is not None:
+                await execution_guard()
             results = await asyncio.gather(*[
                 _safe_call_tool(
                     self.mcp, c, callable_names,
@@ -668,6 +677,8 @@ class AgentExecutor:
                 )
                 for c in assembled_calls
             ])
+            if execution_guard is not None:
+                await execution_guard()
             for c, res in zip(assembled_calls, results):
                 # Two views of the same result:
                 #   - `summary` is a SHORT preview for the UI chip header

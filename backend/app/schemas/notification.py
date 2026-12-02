@@ -5,6 +5,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, field_validator
 
 NotificationKind = Literal[
+    "automation_report",
     "connection_error",
     "recurring_failed",
     "budget_threshold",

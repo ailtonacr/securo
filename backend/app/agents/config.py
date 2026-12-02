@@ -8,6 +8,7 @@ class AgentSettings(BaseSettings):
     # Master switch. When false, the router is not mounted, MCP servers are
     # not contacted, and no background tasks run.
     enabled: bool = False
+    automations_enabled: bool = False
 
     # Built-in MCP server URL. The mcp-server container speaks JSON-RPC 2.0.
     # This is the internal address the backend uses to reach the container.

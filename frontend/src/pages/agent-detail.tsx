@@ -11,6 +11,7 @@ import { agents } from '@/lib/api'
 import { AgentFormDialog } from '@/components/agents/agent-form-dialog'
 import { ChatPanel } from '@/components/agents/chat-panel'
 import { KnowledgeSection } from '@/components/agents/knowledge-section'
+import { AutomationsSection } from '@/components/agents/automations-section'
 import { ToolsSection } from '@/components/agents/tools-section'
 import { useWorkspace } from '@/contexts/workspace-context'
 
@@ -21,6 +22,7 @@ export default function AgentDetailPage() {
   const qc = useQueryClient()
   const { canWrite } = useWorkspace()
   const [editOpen, setEditOpen] = useState(false)
+  const [tab, setTab] = useState("chat")
   const [conversationId, setConversationId] = useState<string | null>(null)
   // Increments on every sidebar click so the chat input refocuses even
   // when the conversation id didn't actually change (e.g. clicking "+"
@@ -112,12 +114,13 @@ export default function AgentDetailPage() {
         )}
       </div>
 
-      <Tabs defaultValue="chat" className="flex-1 flex flex-col min-h-0">
+      <Tabs value={tab} onValueChange={setTab} className="flex-1 flex flex-col min-h-0">
         <div className="px-4 pt-3">
           <TabsList>
             <TabsTrigger value="chat">{t('agents.detail.tabs.chat')}</TabsTrigger>
             <TabsTrigger value="knowledge">{t('agents.detail.tabs.knowledge')}</TabsTrigger>
             <TabsTrigger value="tools">{t('agents.detail.tabs.tools')}</TabsTrigger>
+            {info?.automations_enabled && canWrite && <TabsTrigger value="automations">{t('automations.title')}</TabsTrigger>}
           </TabsList>
         </div>
 
@@ -177,6 +180,7 @@ export default function AgentDetailPage() {
         <TabsContent value="tools" className="flex-1 overflow-y-auto px-4 py-3">
           <ToolsSection agentId={id} />
         </TabsContent>
+        {info?.automations_enabled && canWrite && <TabsContent value="automations" className="flex-1 overflow-y-auto px-4 py-3"><AutomationsSection agentId={id} onConversation={cid => { pickConversation(cid); setTab("chat"); void qc.invalidateQueries({queryKey:['agent-conversations',id]}) }}/></TabsContent>}
       </Tabs>
 
       <AgentFormDialog open={editOpen} onOpenChange={setEditOpen} agent={agent} providers={info?.providers ?? []} />

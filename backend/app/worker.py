@@ -88,6 +88,9 @@ if feature_flag("PLUGINS_ENABLED"):
         "schedule": 60 * 5,
     }
 
+if feature_flag("AGENTS_ENABLED") and feature_flag("AGENTS_AUTOMATIONS_ENABLED"):
+    celery_app.conf.beat_schedule["agent-automations"] = {"task": "app.agents.tasks.automations.tick", "schedule": 60}
+
 celery_app.conf.include = [
     "app.tasks.sync_tasks",
     "app.tasks.recurring_tasks",
@@ -102,4 +105,5 @@ celery_app.conf.include = [
     # Optional agents module — registering the import is harmless when
     # AGENTS_ENABLED=false (the task just won't be dispatched).
     "app.agents.tasks.ingest",
+    "app.agents.tasks.automations",
 ]

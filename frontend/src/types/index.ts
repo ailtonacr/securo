@@ -2963,6 +2963,7 @@ export interface TransactionReimbursements {
 }
 
 export type AppNotificationKind =
+  | 'automation_report'
   | 'connection_error'
   | 'recurring_failed'
   | 'budget_threshold'
@@ -3001,6 +3002,7 @@ export type AppNotification = {
   read_at: string | null
   resolved_at: string | null
 } & (
+  | { kind: 'automation_report'; data: { name: string; agent_id: string } }
   | {
       kind: 'connection_error'
       data: {

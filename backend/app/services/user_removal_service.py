@@ -31,6 +31,8 @@ _REMOVED_EMAIL_PATTERN = _REMOVED_EMAIL.format(id="%")
 # Rows that are the person's own wherever they sit: deleted with them.
 PERSONAL_TABLES = (
     "access_tokens",
+    "agent_automation_runs",
+    "agent_automations",
     "agent_conversations",
     "agent_llm_connections",
     "agent_llm_usage",
