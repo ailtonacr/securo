@@ -85,6 +85,8 @@ def required_scope(method: str, path: str) -> Optional[str]:
 
     Returns "" for reference data any token may read.
     """
+    if _matches(path, "/api/connections/personal-pluggy"):
+        return None
     is_read = method.upper() in _READ_METHODS
     if is_read and any(_matches(path, p) for p in _OPEN_TO_ANY_TOKEN):
         return ""

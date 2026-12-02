@@ -4663,5 +4663,20 @@
     "gone": "This invitation is no longer valid. Ask the person who sent it for a new one.",
     "missing": "This link is incomplete. Open the link from the invitation again.",
     "accountExists": "An account already uses this address. Sign in to accept the invitation."
+  },
+  "personalPluggy": {
+    "title": "My Pluggy credentials",
+    "configured": "Your personal credentials are configured.",
+    "unconfigured": "Add your own Meu Pluggy credentials.",
+    "manage": "Manage",
+    "configure": "Configure",
+    "description": "Only your account uses these credentials. Changing the Client ID pauses existing linked connections until you restore that identity or relink them.",
+    "saved": "Pluggy credentials saved.",
+    "removed": "Pluggy credentials removed.",
+    "error": "Could not update credentials. Check your own Pluggy credentials and try again.",
+    "save": "Validate and save",
+    "remove": "Remove credentials",
+    "removeWarning": "Existing bank data is kept, but automatic sync stops until the original credentials are restored.",
+    "confirmRemove": "Confirm removal"
   }
 }

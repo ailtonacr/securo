@@ -134,6 +134,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24  # 24 hours
 
     # Pluggy
+    pluggy_personal_credentials_enabled: bool = False
     pluggy_client_id: str = ""
     pluggy_client_secret: SecretStr = SecretStr("")
     # Empty means "derive from FRONTEND_URL" (see BankProvider.redirect_uri).

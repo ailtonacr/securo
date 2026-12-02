@@ -307,6 +307,8 @@ def reencrypt_with(old_keys: Iterable[str]) -> OnCreated:
             # Only the provider credentials there are encrypted; any other value
             # fails to open with every key and is left as it was.
             "provider_settings": await _rewrite_settings(conn, agents_value),
+            "personal_pluggy_ids": await _rewrite_column(conn, "user_pluggy_credentials", "client_id_encrypted", agents_value),
+            "personal_pluggy_secrets": await _rewrite_column(conn, "user_pluggy_credentials", "client_secret_encrypted", agents_value),
         }
         logger.warning("Re-encrypted saved credentials under the new instance key: %s", counts)
 

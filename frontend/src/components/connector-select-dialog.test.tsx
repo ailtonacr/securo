@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
 import { ConnectorSelectDialog } from './connector-select-dialog'
 
-const api = vi.hoisted(() => ({ getProviderCatalog: vi.fn() }))
+const api = vi.hoisted(() => ({ getProviderCatalog: vi.fn(), savePersonalPluggy: vi.fn(), removePersonalPluggy: vi.fn() }))
 const authState = vi.hoisted(() => ({ isAdmin: false }))
 vi.mock('@/lib/api', () => ({ connections: api, plugins: { catalog: vi.fn() } }))
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: { is_superuser: authState.isAdmin } }) }))
@@ -66,4 +66,22 @@ it('a self-hosted instance keeps the provider names and admin guidance', async (
   expect(screen.getByText(/Ask an administrator to configure it/)).toBeVisible()
   expect(screen.queryByText('Brazilian banks')).not.toBeInTheDocument()
   expect(screen.queryByText(UNAVAILABLE)).not.toBeInTheDocument()
+})
+
+
+it('allows a regular user to configure their own Pluggy application', async () => {
+  api.getProviderCatalog.mockResolvedValue({ providers: [{ ...pluggy, configured: false }], managed: false, personalPluggyEnabled: true })
+  api.savePersonalPluggy.mockResolvedValue({ configured: true })
+  const onSelect = vi.fn()
+  renderWithProviders(<ConnectorSelectDialog open onClose={vi.fn()} onSelect={onSelect} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Configure', exact: true }))
+  await userEvent.type(screen.getByLabelText('Client ID'), 'synthetic-id')
+  await userEvent.type(screen.getByLabelText('Client Secret'), 'synthetic-secret')
+  expect(screen.getByLabelText('Client Secret')).toHaveAttribute('type', 'password')
+  await userEvent.click(screen.getByRole('button', { name: 'Validate and save' }))
+  expect(api.savePersonalPluggy).toHaveBeenCalledWith('synthetic-id', 'synthetic-secret')
+  await screen.findByText('Your personal credentials are configured.')
+  expect(screen.queryByLabelText('Client Secret')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Pluggy /i }))
+  expect(onSelect).toHaveBeenCalledWith({ ...pluggy, configured: true })
 })

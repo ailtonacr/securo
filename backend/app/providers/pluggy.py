@@ -739,9 +739,9 @@ class PluggyProvider(BankProvider):
     3. Widget returns an Item ID which is used as the connection identifier
     """
 
-    _api_key: Optional[str] = None
-    _api_key_expires_at: float = 0
-    _credential_key: tuple[str, str] | None = None
+    # A single immutable cache entry avoids pairing a token from one user
+    # with the credential identity of another, even across concurrent calls.
+    _auth_cache: tuple[str, str, float] | None = None
 
     @property
     def name(self) -> str:
@@ -759,9 +759,12 @@ class PluggyProvider(BankProvider):
         """Get a valid API key, refreshing if expired or about to expire (<5min remaining)."""
         now = time.time()
         settings = self.settings
-        credential_key = (settings.pluggy_client_id, settings.pluggy_client_secret.get_secret_value())
-        if self._credential_key == credential_key and self._api_key and (self._api_key_expires_at - now) > 300:
-            return self._api_key
+        credential_key = hashlib.sha256(json.dumps([
+            settings.pluggy_client_id, settings.pluggy_client_secret.get_secret_value(),
+        ]).encode()).hexdigest()
+        cached = PluggyProvider._auth_cache
+        if cached is not None and cached[0] == credential_key and cached[2] - now > 300:
+            return cached[1]
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.post(
@@ -774,13 +777,11 @@ class PluggyProvider(BankProvider):
             resp.raise_for_status()
             data = resp.json()
 
-        PluggyProvider._api_key = data["apiKey"]
-        PluggyProvider._credential_key = credential_key
-        # Pluggy API keys last 2 hours
-        PluggyProvider._api_key_expires_at = now + 7200
-        # Another credential rotation may finish authentication before this
-        # coroutine resumes; return the token from this request's credentials.
-        return data["apiKey"]
+        # Pluggy API keys last 2 hours. Never retain the raw Client Secret
+        # in the process-wide cache; replace the entire entry in one step.
+        token = data["apiKey"]
+        PluggyProvider._auth_cache = (credential_key, token, now + 7200)
+        return token
 
     async def _headers(self) -> dict:
         api_key = await self._ensure_api_key()
@@ -797,7 +798,7 @@ class PluggyProvider(BankProvider):
         When item_id is provided, the widget opens in update mode for re-authentication.
         """
         headers = await self._headers()
-        body: dict = {"clientUserId": client_user_id}
+        body: dict = {"options": {"clientUserId": client_user_id}}
         if item_id:
             body["itemId"] = item_id
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -818,7 +819,7 @@ class PluggyProvider(BankProvider):
     ) -> str:
         raise NotImplementedError("Pluggy uses widget flow, not OAuth redirect")
 
-    async def handle_oauth_callback(self, code: str) -> ConnectionData:
+    async def handle_oauth_callback(self, code: str, *, expected_user_id: str | None = None) -> ConnectionData:
         """Handle widget callback. The 'code' parameter is the Pluggy Item ID."""
         item_id = code
         headers = await self._headers()
@@ -831,6 +832,8 @@ class PluggyProvider(BankProvider):
             )
             item_resp.raise_for_status()
             item_data = item_resp.json()
+            if expected_user_id is not None and item_data.get("clientUserId") != expected_user_id:
+                raise ValueError("Pluggy item does not belong to the authenticated user")
 
             # Fetch accounts for this item
             accounts_resp = await client.get(

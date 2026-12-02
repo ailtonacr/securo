@@ -21,7 +21,7 @@ from app.models.bank_connection import BankConnection
 from app.models.group import GroupMember
 from app.models.group_settlement import GroupSettlement
 from app.models.transaction_split import TransactionSplit
-from app.models.user import User
+from app.models.user import User, UserPluggyCredential
 from app.models.workspace import Workspace, WorkspaceMember
 
 # Reserved by RFC 2606: no account can be registered or receive mail there.
@@ -206,6 +206,7 @@ def _close(user: User) -> None:
 async def remove_user(session: AsyncSession, user: User) -> None:
     """Delete the person; the caller has locked their row and checked that they may be deleted."""
     user_id = user.id
+    await session.execute(delete(UserPluggyCredential).where(UserPluggyCredential.id == user_id))
     workspace_ids = await workspaces_to_delete(session, user_id)
     if workspace_ids:
         await _delete_workspaces(session, workspace_ids)

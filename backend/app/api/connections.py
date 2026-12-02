@@ -4,6 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.auth import current_active_user
+from app.models.user import User
+from app.services import personal_pluggy
+from app.services.workspace_status_service import account_write_refusal
 from app.core.database import get_async_session
 from app.core.feature_flags import feature_flag
 from app.core.workspace_context import (
@@ -41,6 +45,7 @@ router = APIRouter(prefix="/api/connections", tags=["connections"])
 
 @router.get("/providers")
 async def get_available_providers(
+    user: User = Depends(current_active_user),
     session: AsyncSession = Depends(get_async_session),
 ):
     """List all known open finance providers with configuration status.
@@ -48,12 +53,45 @@ async def get_available_providers(
     `managed` tells the connect dialog it speaks to a customer of a hosted
     instance, whose operator sets the providers up (ADR 0045).
     """
-    from app.services.provider_settings import resolve_settings
-
     return {
-        "providers": all_known_providers(await resolve_settings(session)),
+        "providers": all_known_providers(await personal_pluggy.resolve_bank_settings(session, "pluggy", user.id)),
+        "personal_pluggy_enabled": personal_pluggy.enabled(),
         "managed": get_settings().managed_instance,
     }
+
+
+def _require_personal_pluggy_session(request: Request, user: User, *, write: bool = False) -> None:
+    if getattr(request.state, "access_token", None) is not None:
+        raise HTTPException(status_code=403, detail="Signed-in user session required")
+    if not personal_pluggy.enabled():
+        raise HTTPException(status_code=404, detail="Personal Pluggy credentials are disabled")
+    if write and (refusal := account_write_refusal(user)):
+        raise HTTPException(status_code=403, detail=refusal)
+
+
+@router.get("/personal-pluggy")
+async def get_personal_pluggy(request: Request, user: User = Depends(current_active_user), session: AsyncSession = Depends(get_async_session)):
+    _require_personal_pluggy_session(request, user)
+    return await personal_pluggy.status(session, user.id)
+
+
+@router.put("/personal-pluggy")
+async def save_personal_pluggy(request: Request, user: User = Depends(current_active_user), session: AsyncSession = Depends(get_async_session)):
+    _require_personal_pluggy_session(request, user, write=True)
+    try:
+        values = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid credentials request") from None
+    try:
+        return await personal_pluggy.save(session, user.id, values)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.delete("/personal-pluggy")
+async def remove_personal_pluggy(request: Request, user: User = Depends(current_active_user), session: AsyncSession = Depends(get_async_session)):
+    _require_personal_pluggy_session(request, user, write=True)
+    return await personal_pluggy.remove(session, user.id)
 
 
 @router.post("/connect-token", response_model=ConnectTokenResponse)
@@ -123,7 +161,7 @@ async def list_provider_institutions(
     session: AsyncSession = Depends(get_async_session),
 ):
     try:
-        return await connection_service.list_provider_institutions(provider, country, session=session)
+        return await connection_service.list_provider_institutions(provider, country, session=session, user_id=ctx.user_id)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
@@ -285,6 +323,14 @@ async def get_reconnect_token(
     if not connection:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Connection not found")
 
+    if connection.provider == "pluggy" and (personal_pluggy.enabled() or connection.pluggy_credential_digest is not None):
+        if connection.user_id != ctx.user_id:
+            raise HTTPException(status_code=403, detail="Only the connection owner may reconnect personal Pluggy")
+        try:
+            await personal_pluggy.resolve_bank_settings(session, connection.provider, connection=connection)
+        except ValueError:
+            raise HTTPException(status_code=409, detail="Relink this connection using its original Pluggy application") from None
+
     item_id = connection.credentials.get("item_id") if connection.credentials else None
     # A disconnected connection has no credentials left, but the widget item
     # it was linked to is its external_id, so it can still be reopened.
@@ -298,7 +344,7 @@ async def get_reconnect_token(
 
     try:
         token_data = await connection_service.create_connect_token(
-            connection.provider, ctx.user_id, item_id=item_id, session=session
+            connection.provider, ctx.user_id, item_id=item_id, session=session, connection=connection
         )
         return ReconnectTokenResponse(**token_data)
     except Exception as e:

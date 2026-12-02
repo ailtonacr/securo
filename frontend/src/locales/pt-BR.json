@@ -4678,5 +4678,20 @@
     "gone": "Este convite não é mais válido. Peça um novo a quem enviou.",
     "missing": "Este link está incompleto. Abra de novo o link do convite.",
     "accountExists": "Já existe uma conta com este endereço. Entre para aceitar o convite."
+  },
+  "personalPluggy": {
+    "title": "Minhas credenciais Pluggy",
+    "configured": "Suas credenciais pessoais estão configuradas.",
+    "unconfigured": "Cadastre suas próprias credenciais do Meu Pluggy.",
+    "manage": "Gerenciar",
+    "configure": "Configurar",
+    "description": "Somente sua conta usa estas credenciais. Alterar o Client ID pausa as conexões existentes até restaurar a identidade original ou vinculá-las novamente.",
+    "saved": "Credenciais Pluggy salvas.",
+    "removed": "Credenciais Pluggy removidas.",
+    "error": "Não foi possível atualizar as credenciais. Confira suas credenciais do Pluggy e tente novamente.",
+    "save": "Validar e salvar",
+    "remove": "Remover credenciais",
+    "removeWarning": "Os dados bancários existentes serão mantidos, mas a sincronização será interrompida até restaurar as credenciais originais.",
+    "confirmRemove": "Confirmar remoção"
   }
 }

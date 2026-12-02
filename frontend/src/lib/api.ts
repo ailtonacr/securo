@@ -555,9 +555,21 @@ export const connections = {
     return data.providers
   },
   /** The providers plus whether this is a hosted instance (ADR 0045). */
-  getProviderCatalog: async (): Promise<{ providers: { name: string; display_name: string; description: string; flow_type: string; configured: boolean; requires_institution_select?: boolean; supports_asset_sync?: boolean }[]; managed: boolean }> => {
+  getProviderCatalog: async (): Promise<{ providers: { name: string; display_name: string; description: string; flow_type: string; configured: boolean; requires_institution_select?: boolean; supports_asset_sync?: boolean }[]; managed: boolean; personalPluggyEnabled?: boolean }> => {
     const { data } = await api.get('/connections/providers')
-    return { providers: data.providers, managed: data.managed === true }
+    return { providers: data.providers, managed: data.managed === true, personalPluggyEnabled: data.personal_pluggy_enabled === true }
+  },
+  personalPluggyStatus: async (): Promise<{ configured: boolean; enabled: boolean; can_store_secrets: boolean }> => {
+    const { data } = await api.get('/connections/personal-pluggy')
+    return data
+  },
+  savePersonalPluggy: async (client_id: string, client_secret: string): Promise<{ configured: boolean }> => {
+    const { data } = await api.put('/connections/personal-pluggy', { client_id, client_secret })
+    return data
+  },
+  removePersonalPluggy: async (): Promise<{ configured: boolean }> => {
+    const { data } = await api.delete('/connections/personal-pluggy')
+    return data
   },
   getConnectToken: async (provider = 'pluggy'): Promise<string> => {
     const { data } = await api.post('/connections/connect-token', { provider }, readOnly)

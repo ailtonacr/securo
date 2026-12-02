@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/contexts/auth-context'
 import { connections } from '@/lib/api'
+import { PersonalPluggySettings } from '@/components/personal-pluggy-settings'
 import {
   Dialog,
   DialogContent,
@@ -56,6 +57,7 @@ function ConnectorSelectSession({ open, onClose, onSelect, plugins = [], onSelec
   const { user } = useAuth()
   const [providers, setProviders] = useState<Provider[]>([])
   const [managed, setManaged] = useState(false)
+  const [personalPluggy, setPersonalPluggy] = useState(false)
   const [loading, setLoading] = useState(true)
   const icons = usePluginIcons(plugins.length > 0)
 
@@ -65,6 +67,7 @@ function ConnectorSelectSession({ open, onClose, onSelect, plugins = [], onSelec
       if (cancelled) return
       setProviders(data.providers)
       setManaged(data.managed)
+      setPersonalPluggy(data.personalPluggyEnabled === true)
       setLoading(false)
     }).catch(() => {
       if (cancelled) return
@@ -84,6 +87,10 @@ function ConnectorSelectSession({ open, onClose, onSelect, plugins = [], onSelec
           <DialogDescription>{t('accounts.selectConnectorDesc')}</DialogDescription>
         </DialogHeader>
         <div className="-mx-1 max-h-[65vh] space-y-2 overflow-y-auto px-1 pt-2">
+          {!loading && personalPluggy && <PersonalPluggySettings
+            configured={providers.some((p) => p.name === 'pluggy' && p.configured)}
+            onChanged={(configured) => setProviders((items) => items.map((p) => p.name === 'pluggy' ? { ...p, configured } : p))}
+          />}
           {loading ? (
             <div className="flex justify-center py-8">
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -98,7 +105,7 @@ function ConnectorSelectSession({ open, onClose, onSelect, plugins = [], onSelec
               const available = p.configured && (region?.offered ?? true)
               const unavailableNote = managed
                 ? t('accounts.hostedConnectors.unavailable')
-                : user?.is_superuser ? t('accounts.connectorNotConfigured') : t('accounts.connectorAskAdmin')
+                : personalPluggy && p.name === 'pluggy' ? t('personalPluggy.unconfigured') : user?.is_superuser ? t('accounts.connectorNotConfigured') : t('accounts.connectorAskAdmin')
               const content = (
                 <>
                   <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
@@ -136,7 +143,7 @@ function ConnectorSelectSession({ open, onClose, onSelect, plugins = [], onSelec
               ) : (
                 <div key={p.name} className="flex items-start gap-3 rounded-lg border border-border/60 bg-muted/20 p-4">
                   {content}
-                  {canSetUp && (
+                  {canSetUp && !(personalPluggy && p.name === 'pluggy') && (
                     <Link
                       to="/admin#provider-connections"
                       onClick={onClose}
