@@ -74,7 +74,7 @@ it('allows a regular user to configure their own Pluggy application', async () =
   api.savePersonalPluggy.mockResolvedValue({ configured: true })
   const onSelect = vi.fn()
   renderWithProviders(<ConnectorSelectDialog open onClose={vi.fn()} onSelect={onSelect} />)
-  await userEvent.click(await screen.findByRole('button', { name: 'Configure', exact: true }))
+  await userEvent.click(await screen.findByRole('button', { name: /^Configure$/ }))
   await userEvent.type(screen.getByLabelText('Client ID'), 'synthetic-id')
   await userEvent.type(screen.getByLabelText('Client Secret'), 'synthetic-secret')
   expect(screen.getByLabelText('Client Secret')).toHaveAttribute('type', 'password')
