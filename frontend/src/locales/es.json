@@ -4680,6 +4680,13 @@
     "accountExists": "Ya existe una cuenta con esta dirección. Inicia sesión para aceptar la invitación."
   },
   "automations": {
+    "autoCategory": "Automatic categorization",
+    "autoCategoryHint": "Categorizes only uncategorized imported transactions, learns narrow rules for recurring patterns, and records changes in history. Uncertain items remain for review. No email is sent.",
+    "categorized": "Categorized",
+    "rulesCreated": "Rules created",
+    "needsReview": "Need review",
+    "remaining": "Remaining uncategorized",
+    "audit": "View changes and pending items",
     "title": "Automations",
     "description": "Schedule your agent to review finances and prepare suggestions.",
     "new": "New automation",

@@ -4679,6 +4679,13 @@
     "accountExists": "Já existe uma conta com este endereço. Inicie sessão para aceitar o convite."
   },
   "automations": {
+    "autoCategory": "Categorização automática",
+    "autoCategoryHint": "Classifica somente transações importadas sem categoria, cria regras restritas para padrões recorrentes e registra alterações no histórico. Casos incertos ficam para revisão. Não envia e-mail.",
+    "categorized": "Categorizadas",
+    "rulesCreated": "Regras criadas",
+    "needsReview": "Para revisão",
+    "remaining": "Sem categoria restantes",
+    "audit": "Ver alterações e pendências",
     "title": "Automações",
     "description": "Agende seu agente para revisar as finanças e preparar sugestões.",
     "new": "Nova automação",

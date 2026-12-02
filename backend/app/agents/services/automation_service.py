@@ -1,6 +1,7 @@
 """Durable, opt-in scheduled agent runs. A slot is claimed at most once.
 
-All financial mutations remain proposals in the normal agent conversation.
+Financial mutations remain proposals except the separately authorized,
+restricted automatic categorization path.
 Never give an unattended agent an external MCP server or an apply token.
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,10 +50,16 @@ class AutomationInput(BaseModel):
     hour: int = Field(8, ge=0, le=23)
     minute: int = Field(0, ge=0, le=59)
     timezone: str = Field("America/Sao_Paulo", max_length=80)
-    mode: Literal["read", "proposal"] = "proposal"
+    mode: Literal["read", "proposal", "auto_category"] = "proposal"
     email: bool = False
     detailed_email: bool = False
     enabled: bool = True
+
+    @model_validator(mode="after")
+    def category_without_email(self):
+        if self.mode == "auto_category" and (self.email or self.detailed_email):
+            raise ValueError("Automatic categorization does not send email")
+        return self
 
     @field_validator("timezone")
     @classmethod
@@ -240,6 +247,15 @@ async def execute_run(session: AsyncSession, run_id, workspace_id, user_id):
         user, agent = await validate_owner(session, workspace_id, user_id, row.agent_id)
         if not row.enabled or not enabled():
             raise ValueError("Disabled automation")
+        if row.mode == "auto_category":
+            from app.agents.services.automatic_categorization import classify
+            async def guard():
+                await validate_owner(session, workspace_id, user_id, row.agent_id)
+                if not enabled():
+                    raise ValueError("Automations disabled")
+            with bound_to_workspace(workspace_id):
+                await classify(session, run, row, agent, user, guard=guard)
+            return
         zone = ZoneInfo(row.timezone)
         start, end = period_for(row.frequency, now().astimezone(zone).date())
         period = f"{start.isoformat()} — {end.isoformat()}"

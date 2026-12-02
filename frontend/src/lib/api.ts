@@ -2809,13 +2809,13 @@ export interface KnowledgeDoc {
 
 export interface AgentAutomationInput {
   name: string; prompt: string; frequency: 'daily' | 'weekly' | 'monthly' | 'after_sync'; weekday: number;
-  hour: number; minute: number; timezone: string; mode: 'read' | 'proposal'; email: boolean; detailed_email: boolean; enabled: boolean
+  hour: number; minute: number; timezone: string; mode: 'read' | 'proposal' | 'auto_category'; email: boolean; detailed_email: boolean; enabled: boolean
 }
 export interface AgentAutomation extends AgentAutomationInput { id: string; next_run_at: string | null }
 export interface AgentAutomationRun {
   id: string; status: string; created_at: string; finished_at: string | null; result: string | null;
   error: string | null; email_status: string; conversation_id: string | null;
-  snapshot: { currency: string; income: number; expenses: number; net: number; period: string } | null
+  snapshot: { kind?: undefined; currency: string; income: number; expenses: number; net: number; period: string } | { kind: 'categorization'; reviewed_ids: string[]; categorized: { id: string; description: string; category: string; reason: string }[]; rules_created: { id: string; name: string }[]; needs_review: { id: string; description: string; reason: string }[]; remaining: number } | null
 }
 
 export const agentAutomations = {
